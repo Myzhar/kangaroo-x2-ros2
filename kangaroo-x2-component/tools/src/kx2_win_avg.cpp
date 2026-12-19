@@ -23,7 +23,8 @@ namespace tools
 
 WinAvg::WinAvg(size_t win_size)
 {
-  _winSize = win_size;
+  // A zero-size window would make `addValue` pop from an empty queue
+  _winSize = win_size > 0 ? win_size : 1;
   _sumVals = 0.0;
 }
 
@@ -33,20 +34,20 @@ double WinAvg::setNewSize(size_t win_size)
 {
   std::lock_guard<std::mutex> guard(_queueMux);
 
-  _winSize = win_size;
+  _winSize = win_size > 0 ? win_size : 1;
   while (_vals.size() > _winSize) {
     double val = _vals.back();
     _vals.pop_back();
     _sumVals -= val;
   }
 
-  return _sumVals / _vals.size();
+  return _vals.empty() ? 0.0 : _sumVals / _vals.size();
 }
 
 double WinAvg::addValue(double val)
 {
   std::lock_guard<std::mutex> guard(_queueMux);
-  if (_vals.size() == _winSize) {
+  if (_vals.size() >= _winSize) {
     double older = _vals.back();
     _vals.pop_back();
     _sumVals -= older;
@@ -67,9 +68,11 @@ double WinAvg::getAvg()
 {
   std::lock_guard<std::mutex> guard(_queueMux);
 
-  double avg = _sumVals / _vals.size();
+  if (_vals.empty()) {
+    return 0.0;
+  }
 
-  return avg;
+  return _sumVals / _vals.size();
 }
 
 }  // namespace tools

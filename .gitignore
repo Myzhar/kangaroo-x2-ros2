@@ -48,3 +48,8 @@ build/**
 
 # Built Visual Studio Code Extensions
 *.vsix
+
+# colcon workspace folders
+build/
+install/
+log/

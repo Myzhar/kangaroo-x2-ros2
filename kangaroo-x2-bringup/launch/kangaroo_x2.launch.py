@@ -1,4 +1,4 @@
-# Copyright 2022 Walter Lucetti
+# Copyright 2024 Walter Lucetti
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -26,6 +26,7 @@ from launch_ros.descriptions import ComposableNode
 def generate_launch_description():
 
     node_name = LaunchConfiguration('node_name')
+    cfg_path = LaunchConfiguration('cfg_path')
 
     # Kangaroo x2 node configuration file
     def_kx2_config_path = os.path.join(
@@ -53,7 +54,7 @@ def generate_launch_description():
         namespace='',
         plugin='kx2::KangarooX2Component',
         name=node_name,
-        parameters=[def_kx2_config_path],
+        parameters=[cfg_path],
         extra_arguments=[{'use_intra_process_comms': True}]
     )
 

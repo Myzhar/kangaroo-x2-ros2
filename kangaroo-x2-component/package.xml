@@ -13,6 +13,8 @@
   <depend>rclcpp_lifecycle</depend>
   <depend>rclcpp_components</depend>
   <depend>rclcpp</depend>
+  <depend>lifecycle_msgs</depend>
+  <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
   <depend>sensor_msgs</depend>
   <depend>diagnostic_msgs</depend>
@@ -21,7 +23,8 @@
   <depend>nav2_msgs</depend>
   <depend>bond</depend>
   <depend>bondcpp</depend>
-  <depend>kangaroo_x2_lib</depend>  
+  <!-- kangaroo_x2_lib is built from the lib-kangaroo-x2-cpp submodule: it is not a ROS package -->
+  <depend>libserial-dev</depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

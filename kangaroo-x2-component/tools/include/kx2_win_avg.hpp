@@ -36,10 +36,15 @@ public:
   double addValue(double val);
 
   /// @brief Get the current average of the stored values
-  /// @return average of the stored values
+  /// @return average of the stored values, 0 if no value is stored
   double getAvg();
 
-  inline size_t size() {return _vals.size();}
+  /// @brief Get the number of stored values
+  inline size_t size()
+  {
+    std::lock_guard<std::mutex> guard(_queueMux);
+    return _vals.size();
+  }
 
 private:
   size_t _winSize;
@@ -53,4 +58,4 @@ private:
 }  // namespace tools
 }  // namespace kx2
 
-#endif  // SL_WIN_AVG_HPP
+#endif  // KX2_WIN_AVG_HPP

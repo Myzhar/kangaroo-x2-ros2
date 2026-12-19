@@ -50,15 +50,15 @@ private:
 
   Mode _mode;
 
-  double _x_prec;
-  double _y_prec;
-  double _theta_prec;
-  std::uint64_t _ts_prec;
+  double _x_prec = 0.0;
+  double _y_prec = 0.0;
+  double _theta_prec = 0.0;
+  std::uint64_t _ts_prec = 0;
 
-  double _x;
-  double _y;
-  double _theta;
-  std::uint64_t _ts;
+  double _x = 0.0;
+  double _y = 0.0;
+  double _theta = 0.0;
+  std::uint64_t _ts = 0;
 
   bool _initialized = false;
 };

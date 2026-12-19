@@ -10,10 +10,11 @@ if(NOT CMAKE_C_STANDARD)
   set(CMAKE_C_STANDARD 99)
 endif()
 
-# Default to C++14
+# Default to C++17 (required by rclcpp and by lib-kangaroo-x2-cpp)
 if(NOT CMAKE_CXX_STANDARD)
-  set(CMAKE_CXX_STANDARD 14)
+  set(CMAKE_CXX_STANDARD 17)
 endif()
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_definitions(-Werror=return-type)
 
@@ -50,7 +51,7 @@ if(DEFINED ENV{ROS_DISTRO})
   message(STATUS "* Found ROS2 ${FOUND_ROS2_DISTRO}")
 else()
   message(WARNING "* ROS2 distro variable not set. Trying to figure it out...")
-  set(ROS2_DISTROS "ardent;crystal;dashing;eloquent;foxy;galactic;humble;rolling")
+  set(ROS2_DISTROS "humble;iron;jazzy;kilted;rolling")
   set(ROS2_FOUND FALSE)
   foreach(distro ${ROS2_DISTROS})
     if(NOT ROS2_FOUND)
@@ -69,10 +70,10 @@ if(ROS2_FOUND)
     message(STATUS "* ROS2 ${FOUND_ROS2_DISTRO} is officially supported by this package.")
     add_definitions(-DFOUND_HUMBLE)
   else()
-    message(FATAL_ERROR "ROS2 ${FOUND_ROS2_DISTRO} is not officially supported by this package. Correct working is not guarantee.")
+    message(WARNING "ROS2 ${FOUND_ROS2_DISTRO} is not officially supported by this package. Correct working is not guaranteed.")
   endif()
 else()
-  message(FATAL_ERROR "*** WARNING *** ROS2 distro is unknown. This package could not work correctly.")
+  message(WARNING "*** WARNING *** ROS2 distro is unknown. This package could not work correctly.")
 endif()
 ################################################
 
@@ -84,6 +85,7 @@ set(DEPENDENCIES
     rclcpp
     rclcpp_components
     lifecycle_msgs
+    geometry_msgs
     std_msgs
     sensor_msgs
     diagnostic_msgs
@@ -96,6 +98,8 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
 find_package(rclcpp_components REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(lifecycle_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(nav2_util REQUIRED)
 find_package(nav2_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
@@ -109,7 +113,7 @@ set(node_plugins "")
 ###############################################################################
 #Add all files in subdirectories of the project in
 # a dummy_target so qtcreator have access to all files
-file(GLOB_RECURSE all_files ${CMAKE_SOURCE_DIR}/*)
+file(GLOB_RECURSE all_files ${CMAKE_CURRENT_SOURCE_DIR}/*)
 add_custom_target(all_${PROJECT_NAME}_files SOURCES ${all_files})
 
 ###############################################################################
@@ -150,13 +154,12 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/tools/include
     ${CMAKE_CURRENT_SOURCE_DIR}/component/include
-    include/kangaroo_x2_lib
 )
 target_link_libraries(${PROJECT_NAME}
   kangaroo_x2_lib
 )
 target_compile_definitions(${PROJECT_NAME}
-    PRIVATE "COMPOSITION_BUILDING_DLL"
+    PRIVATE "KANGAROO_X2_COMPONENTS_BUILDING_DLL"
 )
 ament_target_dependencies(${PROJECT_NAME}
     ${DEPENDENCIES}
