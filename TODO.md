@@ -31,14 +31,40 @@ Hardware setup (see [README](README.md#hardware-setup)):
   (amps or tenths of an amp: the documents disagree).
 - [ ] Check that the Kangaroo control on link 1 is not affected while link 2 is polled.
 
-### Phase 1 – New submodule `lib-sabertooth-2x32-cpp`
+### Phase 1 – Libraries as ROS packages and `lib-sabertooth-2x32-cpp`
+
+#### 1a – Convert the libraries to standalone packages (before the Sabertooth code lands)
+
+Replace the git submodules with separate packages fetched by vcstool, so that a plain clone
+works, each library has its own versions and releases, and bloom can package them.
+
+- [ ] `lib-kangaroo-x2-cpp` and `lib-sabertooth-2x32-cpp`: add a `package.xml` with
+  `<build_type>cmake</build_type>` (plain CMake, still usable without ROS), with
+  `libserial-dev` as a dependency.
+- [ ] Install and export rules in both `CMakeLists.txt`: namespaced targets
+  (`kangaroo_x2_lib::kangaroo_x2_lib`, `sabertooth_2x32_lib::sabertooth_2x32_lib`), headers
+  under a library-specific folder (`include/kangaroo_x2_lib/`, `include/sabertooth_2x32_lib/`),
+  CMake package config and version files, so that `find_package()` works.
+- [ ] Ship the `FindLibSerial.cmake` module with each package (or use `pkg-config`), so that
+  consumers can resolve the LibSerial dependency.
+- [ ] Tag a first version of each library.
+- [ ] `kangaroo-x2-component`: replace `add_subdirectory(lib-kangaroo-x2-cpp)` with
+  `find_package(kangaroo_x2_lib REQUIRED)` (and the Sabertooth library), and add both as
+  `<depend>` in `package.xml`.
+- [ ] Add `kangaroo_x2.repos` at the repository root, with both libraries pinned to a tag or
+  branch, for `vcs import`.
+- [ ] Remove both submodules (`git submodule deinit`, `git rm`, `.gitmodules`).
+- [ ] README: new install steps (`vcs import < kangaroo_x2.repos`, `rosdep install`,
+  `colcon build`).
+- [ ] Check a clean build from scratch in a new workspace on Jazzy and Lyrical.
+
+#### 1b – Port the Sabertooth library
 
 Port of the Dimension Engineering "USB Sabertooth" Arduino library
 (`USBSabertooth` in the [SyRen/Sabertooth library zip](https://www.dimensionengineering.com/software/SabertoothArduinoLibraries.zip)),
 following the same pattern as `lib-kangaroo-x2-cpp`.
 
-- [ ] Create the GitHub repository and add it as a submodule in
-  `kangaroo-x2-component/lib-sabertooth-2x32-cpp` (branch `main`, SSH remote).
+- [x] Create the GitHub repository (added as a submodule for now, replaced in 1a).
 - [ ] Same layout as `lib-kangaroo-x2-cpp`: `include/`, `src/`, `examples/`, `docs/`,
   `cmake-modules/FindLibSerial.cmake`, `CMakeLists.txt`, `README.md`, `CHANGELOG.rst`, `LICENSE`.
 - [ ] Keep the vendor copyright and permission notice in the ported files (the vendor
@@ -58,8 +84,7 @@ following the same pattern as `lib-kangaroo-x2-cpp`.
   finite read timeouts, `TIOCNXCL` before closing the port, input validation.
 - [ ] Unit tests for the CRC7/CRC14 and the frame encoding, with the vendor code as reference.
 - [ ] Examples: read battery, currents and temperatures; set ramping and timeout.
-- [ ] Build it from `kangaroo-x2-component/CMakeLists.txt` with `add_subdirectory`, and
-  update `package.xml` if needed.
+- [ ] Use it from `kangaroo-x2-component` with `find_package()` (see 1a).
 
 ### Phase 2 – Telemetry in the component
 
