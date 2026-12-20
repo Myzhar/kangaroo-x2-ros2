@@ -156,9 +156,8 @@ the robot: only one of them can own the serial ports at a time.
 
 - Per-motor current and temperature: diagnostics only, plus `BatteryState` for the battery.
 - Target distros: Jazzy and Lyrical.
-- Kangaroo in independent mode for both the lifecycle node and ros2_control (recommended,
-  to confirm).
-- Open loop in the lifecycle node only (recommended, to confirm).
+- Kangaroo in independent mode for both the lifecycle node and ros2_control
+- Open loop in the lifecycle node only.
 
 ### Open questions
 
