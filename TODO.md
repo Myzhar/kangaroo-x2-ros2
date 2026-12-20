@@ -140,7 +140,34 @@ the robot: only one of them can own the serial ports at a time.
 - [ ] Mock hardware test: run the controllers with `mock_components/GenericSystem` first,
   then with the plugin on the emulators.
 
-### Phase 6 – Tests and documentation
+### Phase 6 – Safety and convenience features
+
+Uses the Sabertooth link (phase 2) and the Kangaroo status.
+
+- [ ] Software emergency stop: `~/emergency_stop` service (and an optional latched topic)
+  that sends the Sabertooth shutdown command (Set 32) on link 2 and powers down the Kangaroo
+  channels on link 1. Motion resumes only after an explicit `~/reset_emergency_stop`. It is
+  an independent second stop path, and does not replace the hardware E-stop.
+- [ ] Low battery protection: above the warning threshold the speed is limited, below the
+  error threshold the motors are stopped. Thresholds as parameters, state in the
+  diagnostics.
+- [ ] Thermal and current derating: limit the speed when a motor temperature or current
+  gets close to its limit, before the Sabertooth thermal protection cuts in.
+- [ ] Freewheel service: `~/set_freewheel` (Sabertooth `Q1/Q2`) to push the robot by hand
+  when it is inactive or stopped. Refused while the robot is driven.
+- [ ] Speed and acceleration limits in the lifecycle node (linear and angular), as
+  parameters, applied before the commands reach the Kangaroo. In ros2_control mode the
+  `diff_drive_controller` limits are used instead.
+- [ ] `joint_states` publishing (wheel positions and speeds) in the lifecycle node, so that
+  `robot_state_publisher` works in both modes.
+- [ ] Kangaroo error reporting: decode the Kangaroo status errors (not started, not homed,
+  control error, wrong mode, serial timeout) into clear diagnostic messages.
+- [ ] Optional: Sabertooth power outputs `P1/P2` (for example lights or a brake) exposed as a
+  service, and as `<gpio>` command interfaces in ros2_control, only if they are wired.
+- [ ] In ros2_control mode, expose the emergency stop and the low battery state as `<gpio>`
+  state interfaces, and stop the controllers on an emergency stop.
+
+### Phase 7 – Tests and documentation
 
 - [ ] Extend the Kangaroo emulator with a Sabertooth emulator on a second pty and run the
   lifecycle tests with both links.
@@ -148,7 +175,8 @@ the robot: only one of them can own the serial ports at a time.
   transitions, the command and state values, and the behaviour on a lost link.
 - [ ] Hardware checklist: telemetry against a multimeter, current limit, open loop and back,
   link 2 cable unplugged while driving, `diff_drive_controller` odometry against a measured
-  distance and rotation.
+  distance and rotation, software emergency stop and reset, low battery and
+  derating thresholds (simulated with lowered thresholds), freewheel.
 - [ ] Update the README (both ways to run the robot), the parameter YAML comments and the
   CHANGELOG files.
 
@@ -158,11 +186,11 @@ the robot: only one of them can own the serial ports at a time.
 - Target distros: Jazzy and Lyrical.
 - Kangaroo in independent mode for both the lifecycle node and ros2_control.
 - Open loop in the lifecycle node only.
+- "Something else" in the requirements: the safety and convenience features of phase 6.
 
 ### Open questions
 
 - Jetson model and carrier board: exact pins and `/dev/ttyTHS*` names for the two UARTs.
-- The "Something else" feature mentioned in the requirements, not described yet.
 
 ## Other open items
 
