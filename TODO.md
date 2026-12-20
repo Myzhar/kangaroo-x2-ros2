@@ -1,1 +1,173 @@
 # TODO list
+
+## Sabertooth 2x32 support and ros2_control integration
+
+Goals:
+
+- Read the Sabertooth 2x32 telemetry (battery voltage, motor currents, temperatures), apply
+  its settings, and add an open-loop mode, without changing the Kangaroo control path.
+- Provide a ros2_control hardware interface, so that the robot can be driven by the standard
+  controllers (`diff_drive_controller`, `joint_state_broadcaster`) as well as by the existing
+  lifecycle node.
+
+Hardware setup (see [README](README.md#hardware-setup)):
+
+- Link 1, control: Jetson UART 1 → ADuM1201 → Kangaroo `S1`/`S2` (unchanged).
+- Link 2, telemetry and settings: Jetson UART 2 → ADuM1201 → Sabertooth `A1`/`A2`, configured
+  as a serial port by a User Mode program (Dimension Engineering support: the 2x32 Get
+  commands do not pass through the Kangaroo).
+
+### Phase 0 – Bench validation (on the robot)
+
+- [ ] Check each ADuM1201 module: no continuity between `GND1` and `GND2`, at most 3.3 V on
+  side 1 with 5 V on side 2, loopback at 115200 baud.
+- [ ] Write the Sabertooth User Mode program in DEScribe, starting from the Packet Serial
+  User Mode example: `S1` keeps the Kangaroo commands at address 128, `A1` serial input,
+  `A2` serial output. Save it in the repository (for example `docs/sabertooth/`).
+- [ ] Confirm the `A1`/`A2` pin roles and the baud rate set by the program.
+- [ ] Test script (Python, no ROS) on link 2: send a CRC-mode Get for battery, current and
+  temperature, log the raw bytes and decode the replies (command 73).
+- [ ] Compare the values with a multimeter and DEScribe, and settle the current unit
+  (amps or tenths of an amp: the documents disagree).
+- [ ] Check that the Kangaroo control on link 1 is not affected while link 2 is polled.
+
+### Phase 1 – New submodule `lib-sabertooth-2x32-cpp`
+
+Port of the Dimension Engineering "USB Sabertooth" Arduino library
+(`USBSabertooth` in the [SyRen/Sabertooth library zip](https://www.dimensionengineering.com/software/SabertoothArduinoLibraries.zip)),
+following the same pattern as `lib-kangaroo-x2-cpp`.
+
+- [ ] Create the GitHub repository and add it as a submodule in
+  `kangaroo-x2-component/lib-sabertooth-2x32-cpp` (branch `main`, SSH remote).
+- [ ] Same layout as `lib-kangaroo-x2-cpp`: `include/`, `src/`, `examples/`, `docs/`,
+  `cmake-modules/FindLibSerial.cmake`, `CMakeLists.txt`, `README.md`, `CHANGELOG.rst`, `LICENSE`.
+- [ ] Keep the vendor copyright and permission notice in the ported files (the vendor
+  license is permissive, like the Kangaroo library).
+- [ ] Port the vendor classes:
+  - `USBSabertoothCRC7`, `USBSabertoothCRC14`, `USBSabertoothChecksum`
+  - `USBSabertoothCommandWriter` (Set 40, Get 41, CRC mode)
+  - `USBSabertoothReplyReceiver` (reply 73)
+  - `USBSabertoothTimeout` (steady clock, `int64_t`)
+  - `USBSabertoothSerial` (on top of a LibSerial `Stream`)
+  - `USBSabertooth`: `motor`, `drive`, `turn`, `power`, `freewheel`, `shutDown`, `set`,
+    `setRamping`, `setTimeout`, `keepAlive`, `get`, `getBattery`, `getCurrent`,
+    `getTemperature`
+- [ ] Use its own namespace (for example `st2x32`), so that it can be linked together with
+  `kx2` without name clashes. Each library keeps its own `Stream` class.
+- [ ] Apply the fixes already made in `lib-kangaroo-x2-cpp`: all LibSerial exceptions caught,
+  finite read timeouts, `TIOCNXCL` before closing the port, input validation.
+- [ ] Unit tests for the CRC7/CRC14 and the frame encoding, with the vendor code as reference.
+- [ ] Examples: read battery, currents and temperatures; set ramping and timeout.
+- [ ] Build it from `kangaroo-x2-component/CMakeLists.txt` with `add_subdirectory`, and
+  update `package.xml` if needed.
+
+### Phase 2 – Telemetry in the component
+
+- [ ] Parameters: `sabertooth.enabled`, `sabertooth.serial_port`, `sabertooth.baudrate`,
+  `sabertooth.address`, `sabertooth.telemetry_freq`, `sabertooth.timeout_msec`, warning and
+  error thresholds for battery voltage, current and temperature.
+- [ ] Separate thread for link 2, so that a slow or missing Sabertooth never delays the
+  Kangaroo control loop.
+- [ ] Open and close link 2 with the lifecycle transitions. A link 2 failure is reported in
+  the diagnostics and does not stop the control.
+- [ ] Publish `sensor_msgs/BatteryState` on `~/battery`.
+- [ ] Per-motor current and temperature in the diagnostics only (no custom message).
+- [ ] Diagnostics: WARN/ERROR when a threshold is crossed or link 2 times out.
+
+### Phase 3 – Settings
+
+- [ ] Apply on activation from parameters: ramping `R1/R2`, current limit `T1/T2`,
+  freewheel `Q1/Q2`, Sabertooth serial timeout.
+- [ ] Set the **Kangaroo** serial timeout from a parameter as well (link 1), so that the
+  motors stop if the process dies.
+- [ ] Deadband and baud rate are not in the 2x32 command set: document them as DEScribe-only.
+
+### Phase 4 – Open-loop mode
+
+- [ ] `~/set_control_mode` service to switch between closed loop and open loop. The node
+  always starts in closed loop.
+- [ ] Open loop: `cmd_vel` mapped to power commands (−2047 … 2047) on `MD`/`MT`, scaled by a
+  parameter, with the `cmd_vel` watchdog still active. The Kangaroo accepts
+  Sabertooth-style commands on link 1 (enabled by default in DEScribe).
+- [ ] Back to closed loop: run `start()` and `units()` again on the Kangaroo channels, and
+  check on the bench that the speed loop resumes cleanly.
+
+### Phase 5 – ros2_control integration
+
+The existing lifecycle node and the new hardware interface are two alternative ways to run
+the robot: only one of them can own the serial ports at a time.
+
+- [ ] Move the Kangaroo and Sabertooth handling (open, start, units, set/get speed, power
+  down, restart on timeout, telemetry polling) out of `KangarooX2Component` into a driver
+  class without ROS dependencies, used by both the node and the hardware interface.
+- [ ] New package `kangaroo-x2-hardware` with a `hardware_interface::SystemInterface` plugin
+  (`kangaroo_x2_hardware/KangarooX2SystemHardware`, exported with pluginlib):
+  - lifecycle: `on_init` reads the `<hardware>` parameters (ports, addresses, wheel
+    geometry, encoder lines, timeouts), `on_configure` opens the links, `on_activate` starts
+    the channels with zero speed, `on_deactivate`/`on_cleanup`/`on_shutdown`/`on_error`
+    power down and close the links;
+  - joints: left and right wheel, `velocity` command interface (rad/s), `position` (rad) and
+    `velocity` (rad/s) state interfaces;
+  - `write()`: one speed command per wheel; `read()`: position and speed per wheel;
+  - Sabertooth telemetry exposed as state interfaces of a `<sensor>` or `<gpio>` element
+    (battery voltage, current and temperature per motor), polled by a separate thread so
+    that link 2 never delays the `read()`/`write()` cycle;
+  - `read()`/`write()` return `ERROR` on a lost link, so that the controller manager stops
+    the controllers.
+- [ ] Kangaroo mode: switch the robot to independent mode (channels `1` and `2`, tuned per
+  channel) instead of mixed mode (`D`/`T`). `diff_drive_controller` commands each wheel
+  separately, and the mode is a hardware setting of the Kangaroo, so the lifecycle node must
+  use the same mode: it converts `cmd_vel` to wheel speeds itself (to do before or with this
+  phase). Re-tune the Kangaroo after the change.
+- [ ] Units: set the Kangaroo units so that positions and speeds are in wheel radians, and
+  check the integer resolution of the speed commands at the robot top speed.
+- [ ] Timing: measure the serial round trip of one `read()` + `write()` (4 transactions at
+  115200 baud) and choose the controller manager `update_rate` accordingly (for example
+  50 Hz). Consider using the Kangaroo `get` with the `echo` code to batch requests if needed.
+- [ ] Safety: rely on the `diff_drive_controller` `cmd_vel_timeout`, and keep the Kangaroo
+  serial timeout from phase 3 as a backstop if the controller manager stops.
+- [ ] Open loop stays in the lifecycle node only (tuning and test tool): no power command
+  interface in the hardware plugin.
+- [ ] Description and launch (in `kangaroo-x2-bringup` or a `kangaroo-x2-description`
+  package): xacro with the `<ros2_control>` tag, controllers YAML (`joint_state_broadcaster`,
+  `diff_drive_controller` with wheel separation and radius), launch file with
+  `ros2_control_node`, `robot_state_publisher` and the controller spawners.
+- [ ] `diff_drive_controller` publishes the odometry and the TF, which also covers the
+  missing odometry in ros2_control mode.
+- [ ] Target distros: Jazzy and Lyrical. Check the `hardware_interface` API differences
+  between them (for example the `on_init` signature) and keep one code base, with version
+  checks where needed. Build both in CI.
+- [ ] Mock hardware test: run the controllers with `mock_components/GenericSystem` first,
+  then with the plugin on the emulators.
+
+### Phase 6 – Tests and documentation
+
+- [ ] Extend the Kangaroo emulator with a Sabertooth emulator on a second pty and run the
+  lifecycle tests with both links.
+- [ ] Hardware interface tests: load the plugin with the emulators, check the lifecycle
+  transitions, the command and state values, and the behaviour on a lost link.
+- [ ] Hardware checklist: telemetry against a multimeter, current limit, open loop and back,
+  link 2 cable unplugged while driving, `diff_drive_controller` odometry against a measured
+  distance and rotation.
+- [ ] Update the README (both ways to run the robot), the parameter YAML comments and the
+  CHANGELOG files.
+
+### Decisions
+
+- Per-motor current and temperature: diagnostics only, plus `BatteryState` for the battery.
+- Target distros: Jazzy and Lyrical.
+- Kangaroo in independent mode for both the lifecycle node and ros2_control (recommended,
+  to confirm).
+- Open loop in the lifecycle node only (recommended, to confirm).
+
+### Open questions
+
+- Jetson model and carrier board: exact pins and `/dev/ttyTHS*` names for the two UARTs.
+- The "Something else" feature mentioned in the requirements, not described yet.
+
+## Other open items
+
+- [ ] Odometry is not implemented yet in the lifecycle node (`odometry.hpp`/`odometry.cpp`
+  are stubs). In ros2_control mode it comes from `diff_drive_controller`.
+- [ ] The launch file has no lifecycle manager: the node must be configured and activated
+  by hand or by an external manager.
