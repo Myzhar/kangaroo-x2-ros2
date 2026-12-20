@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="title desc">
   <title id="title">Kangaroo x2 and Sabertooth 2x32 wiring</title>
-  <desc id="desc">An NVIDIA Jetson uses two native UART links, each through a 3.3 V to 5 V level shifter. UART 1 connects to the Kangaroo x2 signal terminal (TX to S1, RX to S2, GND to 0V) for control. UART 2 connects to the Sabertooth 2x32 A1 and A2 terminals (TX to A1, RX to A2, GND to 0V) for telemetry, which requires a User Mode program. The Kangaroo is plugged into the Sabertooth terminal block. Encoders connect to the Kangaroo feedback inputs, motors to the Sabertooth M1 and M2 outputs, and the battery to B+ and B- through a fuse and an emergency stop.</desc>
+  <desc id="desc">An NVIDIA Jetson uses two native UART links, each through an ADuM1201 digital isolator powered at 3.3 V on the Jetson side and 5 V on the device side, so the Jetson and device grounds are not linked by the signal cables. UART 1 connects to the Kangaroo x2 signal terminal (TX to S1, RX to S2, GND to 0V) for control. UART 2 connects to the Sabertooth 2x32 A1 and A2 terminals (TX to A1, RX to A2, GND to 0V) for telemetry, which requires a User Mode program. The Kangaroo is plugged into the Sabertooth terminal block. Encoders connect to the Kangaroo feedback inputs, motors to the Sabertooth M1 and M2 outputs, and the battery to B+ and B- through a fuse and an emergency stop.</desc>
 
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #212529; }
@@ -48,7 +48,7 @@
 
   <!-- Title -->
   <text x="40" y="50" class="title">Kangaroo x2 + Sabertooth 2x32 wiring</text>
-  <text x="40" y="76" class="subtitle">Two independent Jetson UART links with 3.3 V ↔ 5 V level shifters · no USB</text>
+  <text x="40" y="76" class="subtitle">Two independent Jetson UART links through ADuM1201 isolators (3.3 V ↔ 5 V) · no USB</text>
 
   <!-- ===================== Host computer ===================== -->
   <rect x="40" y="150" width="220" height="400" rx="12" class="box box-host"/>
@@ -126,7 +126,7 @@
   <path d="M260,320 H470" class="wire gnd"/>
   <text x="402" y="233" class="wire-label">TX → S1</text>
   <text x="402" y="273" class="wire-label">RX ← S2</text>
-  <text x="402" y="313" class="wire-label">GND → 0V</text>
+  <text x="410" y="313" class="wire-label">GND2 → 0V</text>
 
   <circle r="6" class="packet-tx" opacity="0">
     <animateMotion dur="2s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.4;1" calcMode="linear">
@@ -150,7 +150,7 @@
   <path d="M260,510 H470" class="wire gnd"/>
   <text x="402" y="423" class="wire-label">TX → A1</text>
   <text x="402" y="463" class="wire-label">RX ← A2</text>
-  <text x="402" y="503" class="wire-label">GND → 0V</text>
+  <text x="410" y="503" class="wire-label">GND2 → 0V</text>
 
   <circle r="6" class="packet-tx" opacity="0">
     <animateMotion dur="3s" begin="1s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.3;1" calcMode="linear">
@@ -165,17 +165,27 @@
     <animate attributeName="opacity" dur="3s" begin="1s" repeatCount="indefinite" values="0;1;0" keyTimes="0;0.35;0.65" calcMode="discrete"/>
   </circle>
 
-  <!-- Level shifters (3.3 V Jetson side, 5 V device side) -->
+  <!-- ADuM1201 isolators: side 1 powered from the Jetson 3.3 V, side 2 from the 5V terminal.
+       The dashed line is the isolation barrier: GND1 and GND2 are not connected. -->
   <g>
-    <rect x="285" y="226" width="50" height="68" rx="6" fill="#ffffff" stroke="#495057" stroke-width="1.5"/>
-    <text x="310" y="250" class="box-sub" font-weight="700">3.3 V</text>
-    <text x="310" y="264" class="box-sub">↔</text>
-    <text x="310" y="278" class="box-sub" font-weight="700">5 V</text>
-    <rect x="285" y="416" width="50" height="68" rx="6" fill="#ffffff" stroke="#495057" stroke-width="1.5"/>
-    <text x="310" y="440" class="box-sub" font-weight="700">3.3 V</text>
-    <text x="310" y="454" class="box-sub">↔</text>
-    <text x="310" y="468" class="box-sub" font-weight="700">5 V</text>
+    <rect x="278" y="224" width="74" height="108" rx="6" fill="#ffffff" stroke="#495057" stroke-width="1.5"/>
+    <line x1="315" y1="224" x2="315" y2="332" stroke="#495057" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="315" y="264" class="box-sub" font-weight="700" style="fill: #212529">ADuM1201</text>
+    <text x="296" y="300" class="box-sub" font-weight="700">3.3 V</text>
+    <text x="334" y="300" class="box-sub" font-weight="700">5 V</text>
+    <path d="M278,240 h8 M344,240 h8" class="wire tx"/>
+    <path d="M278,280 h8 M344,280 h8" class="wire rx"/>
+    <path d="M278,320 h8 M344,320 h8" class="wire gnd"/>
+    <rect x="278" y="414" width="74" height="108" rx="6" fill="#ffffff" stroke="#495057" stroke-width="1.5"/>
+    <line x1="315" y1="414" x2="315" y2="522" stroke="#495057" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="315" y="454" class="box-sub" font-weight="700" style="fill: #212529">ADuM1201</text>
+    <text x="296" y="490" class="box-sub" font-weight="700">3.3 V</text>
+    <text x="334" y="490" class="box-sub" font-weight="700">5 V</text>
+    <path d="M278,430 h8 M344,430 h8" class="wire tx"/>
+    <path d="M278,470 h8 M344,470 h8" class="wire rx"/>
+    <path d="M278,510 h8 M344,510 h8" class="wire gnd"/>
   </g>
+  <text x="315" y="352" class="note" text-anchor="middle">VDD1 3.3 V (Jetson) · VDD2 5 V (5V terminal)</text>
 
   <!-- Pin markers -->
   <g fill="#ffffff" stroke="#495057" stroke-width="2">
@@ -238,5 +248,5 @@
   <path d="M955,762 H915" class="wire enc flow"/>    <text x="965" y="766" class="legend">Encoder signals</text>
 
   <!-- Footnote -->
-  <text x="40" y="790" class="note">Link 2 needs a Sabertooth 2x32 User Mode program (DEScribe). Jetson UART pins are 3.3 V and not 5 V tolerant: level shifters are required.</text>
+  <text x="40" y="790" class="note">Link 2 needs a Sabertooth 2x32 User Mode program (DEScribe). Jetson UART pins are 3.3 V and not 5 V tolerant: each link goes through an ADuM1201 isolator, GND1 and GND2 kept separate.</text>
 </svg>
