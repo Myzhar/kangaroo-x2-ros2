@@ -1,0 +1,242 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="title desc">
+  <title id="title">Kangaroo x2 and Sabertooth 2x32 wiring</title>
+  <desc id="desc">An NVIDIA Jetson uses two native UART links, each through a 3.3 V to 5 V level shifter. UART 1 connects to the Kangaroo x2 signal terminal (TX to S1, RX to S2, GND to 0V) for control. UART 2 connects to the Sabertooth 2x32 A1 and A2 terminals (TX to A1, RX to A2, GND to 0V) for telemetry, which requires a User Mode program. The Kangaroo is plugged into the Sabertooth terminal block. Encoders connect to the Kangaroo feedback inputs, motors to the Sabertooth M1 and M2 outputs, and the battery to B+ and B- through a fuse and an emergency stop.</desc>
+
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #212529; }
+    .title { font-size: 22px; font-weight: 700; }
+    .subtitle { font-size: 13px; fill: #495057; }
+    .box-title { font-size: 16px; font-weight: 700; text-anchor: middle; }
+    .box-sub { font-size: 11px; fill: #495057; text-anchor: middle; }
+    .pin { font-size: 12px; font-weight: 600; }
+    .wire-label { font-size: 11px; fill: #495057; text-anchor: middle; }
+    .link-label { font-size: 13px; font-weight: 700; text-anchor: middle; }
+    .note { font-size: 11px; fill: #868e96; font-style: italic; }
+    .legend { font-size: 12px; }
+
+    .box { fill: #f8f9fa; stroke: #adb5bd; stroke-width: 1.5; }
+    .box-host { fill: #e7f5ff; stroke: #74c0fc; }
+    .box-kx2 { fill: #fff9db; stroke: #fcc419; }
+    .box-st { fill: #f3f0ff; stroke: #b197fc; }
+    .box-planned { stroke-dasharray: 6 4; }
+
+    .wire { fill: none; stroke-width: 3; stroke-linecap: round; }
+    .tx { stroke: #e8590c; }
+    .rx { stroke: #1c7ed6; }
+    .gnd { stroke: #343a40; }
+    .pwr { stroke: #e03131; }
+    .mot { stroke: #7048e8; }
+    .enc { stroke: #2f9e44; }
+    .tab { fill: none; stroke-width: 6; stroke-linecap: butt; }
+
+    .flow { stroke-dasharray: 10 8; animation: flow 0.9s linear infinite; }
+    .flow-slow { animation-duration: 1.8s; }
+    .flow-power { stroke-dasharray: 4 6; animation: flow 0.6s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -18; } }
+
+    .packet-tx { fill: #e8590c; stroke: #fff; stroke-width: 1.5; }
+    .packet-rx { fill: #1c7ed6; stroke: #fff; stroke-width: 1.5; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flow, .flow-power { animation: none; }
+      .packet-tx, .packet-rx { display: none; }
+    }
+  </style>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="1200" height="800" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="40" y="50" class="title">Kangaroo x2 + Sabertooth 2x32 wiring</text>
+  <text x="40" y="76" class="subtitle">Two independent Jetson UART links with 3.3 V ↔ 5 V level shifters · no USB</text>
+
+  <!-- ===================== Host computer ===================== -->
+  <rect x="40" y="150" width="220" height="400" rx="12" class="box box-host"/>
+  <text x="150" y="180" class="box-title">NVIDIA Jetson</text>
+  <text x="150" y="197" class="box-sub">ROS 2 · kangaroo_x2 node</text>
+
+  <text x="150" y="222" class="box-sub">UART 1 · native, 3.3 V</text>
+  <text x="245" y="244" class="pin" text-anchor="end">TX</text>
+  <text x="245" y="284" class="pin" text-anchor="end">RX</text>
+  <text x="245" y="324" class="pin" text-anchor="end">GND</text>
+
+  <text x="150" y="412" class="box-sub">UART 2 · native, 3.3 V</text>
+  <text x="245" y="434" class="pin" text-anchor="end">TX</text>
+  <text x="245" y="474" class="pin" text-anchor="end">RX</text>
+  <text x="245" y="514" class="pin" text-anchor="end">GND</text>
+
+  <!-- ===================== Kangaroo x2 ===================== -->
+  <rect x="470" y="130" width="280" height="220" rx="12" class="box box-kx2"/>
+  <text x="610" y="160" class="box-title">Kangaroo x2</text>
+  <text x="610" y="177" class="box-sub">Motion controller · Packet Serial address 128</text>
+  <text x="610" y="193" class="box-sub">DIP 1 ON (serial) · DIP 2 ON (quadrature)</text>
+
+  <text x="485" y="244" class="pin">S1 · RX</text>
+  <text x="485" y="284" class="pin">S2 · TX</text>
+  <text x="485" y="324" class="pin">0V</text>
+
+  <text x="735" y="224" class="pin" text-anchor="end">Feedback 1</text>
+  <text x="735" y="274" class="pin" text-anchor="end">Feedback 2</text>
+
+  <text x="530" y="340" class="box-sub">0V</text>
+  <text x="590" y="340" class="box-sub">5V</text>
+  <text x="650" y="340" class="box-sub">S1</text>
+  <text x="710" y="340" class="box-sub">S2</text>
+
+  <!-- ===================== Sabertooth 2x32 ===================== -->
+  <rect x="470" y="400" width="380" height="270" rx="12" class="box box-st"/>
+  <text x="530" y="418" class="box-sub">0V</text>
+  <text x="590" y="418" class="box-sub">5V</text>
+  <text x="650" y="418" class="box-sub">S1</text>
+  <text x="710" y="418" class="box-sub">S2</text>
+
+  <text x="680" y="470" class="box-title">Sabertooth 2x32</text>
+  <text x="680" y="487" class="box-sub">Motor driver · User Mode (DIP 4 OFF)</text>
+  <text x="680" y="503" class="box-sub">S1: Kangaroo · A1/A2: host Packet Serial</text>
+
+  <text x="485" y="434" class="pin">A1 · RX</text>
+  <text x="485" y="474" class="pin">A2 · TX</text>
+  <text x="485" y="514" class="pin">0V</text>
+
+  <text x="835" y="444" class="pin" text-anchor="end">M1A</text>
+  <text x="835" y="474" class="pin" text-anchor="end">M1B</text>
+  <text x="835" y="544" class="pin" text-anchor="end">M2A</text>
+  <text x="835" y="574" class="pin" text-anchor="end">M2B</text>
+
+  <text x="600" y="655" class="pin" text-anchor="middle">B+</text>
+  <text x="700" y="655" class="pin" text-anchor="middle">B−</text>
+
+  <text x="680" y="610" class="note" text-anchor="middle">A1/A2 roles are set in the User Mode program:</text>
+  <text x="680" y="625" class="note" text-anchor="middle">verify them in DEScribe before wiring</text>
+
+  <!-- Kangaroo plugged into the Sabertooth terminal block -->
+  <path d="M530,350 V400" class="tab gnd"/>
+  <path d="M590,350 V400" class="tab pwr"/>
+  <path d="M650,350 V400" class="tab tx flow"/>
+  <path d="M710,350 V400" class="tab" stroke="#adb5bd"/>
+  <text x="762" y="372" class="wire-label" style="text-anchor: start">Kangaroo plugged into</text>
+  <text x="762" y="386" class="wire-label" style="text-anchor: start">the terminal block</text>
+
+  <!-- ===================== Link 1: control ===================== -->
+  <text x="365" y="196" class="link-label">Link 1 · Control</text>
+  <text x="365" y="212" class="wire-label">Kangaroo Packet Serial</text>
+
+  <path id="l1-tx" d="M260,240 H470" class="wire tx flow"/>
+  <path id="l1-rx" d="M470,280 H260" class="wire rx flow"/>
+  <path d="M260,320 H470" class="wire gnd"/>
+  <text x="402" y="233" class="wire-label">TX → S1</text>
+  <text x="402" y="273" class="wire-label">RX ← S2</text>
+  <text x="402" y="313" class="wire-label">GND → 0V</text>
+
+  <circle r="6" class="packet-tx" opacity="0">
+    <animateMotion dur="2s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.4;1" calcMode="linear">
+      <mpath href="#l1-tx"/>
+    </animateMotion>
+    <animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="1;0" keyTimes="0;0.4" calcMode="discrete"/>
+  </circle>
+  <circle r="6" class="packet-rx" opacity="0">
+    <animateMotion dur="2s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.5;0.9;1" calcMode="linear">
+      <mpath href="#l1-rx"/>
+    </animateMotion>
+    <animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="0;1;0" keyTimes="0;0.5;0.9" calcMode="discrete"/>
+  </circle>
+
+  <!-- ===================== Link 2: telemetry (planned) ===================== -->
+  <text x="365" y="386" class="link-label">Link 2 · Telemetry (planned)</text>
+  <text x="365" y="402" class="wire-label">Battery · motor currents · temperatures</text>
+
+  <path id="l2-tx" d="M260,430 H470" class="wire tx flow flow-slow"/>
+  <path id="l2-rx" d="M470,470 H260" class="wire rx flow flow-slow"/>
+  <path d="M260,510 H470" class="wire gnd"/>
+  <text x="402" y="423" class="wire-label">TX → A1</text>
+  <text x="402" y="463" class="wire-label">RX ← A2</text>
+  <text x="402" y="503" class="wire-label">GND → 0V</text>
+
+  <circle r="6" class="packet-tx" opacity="0">
+    <animateMotion dur="3s" begin="1s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.3;1" calcMode="linear">
+      <mpath href="#l2-tx"/>
+    </animateMotion>
+    <animate attributeName="opacity" dur="3s" begin="1s" repeatCount="indefinite" values="1;0" keyTimes="0;0.3" calcMode="discrete"/>
+  </circle>
+  <circle r="6" class="packet-rx" opacity="0">
+    <animateMotion dur="3s" begin="1s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.35;0.65;1" calcMode="linear">
+      <mpath href="#l2-rx"/>
+    </animateMotion>
+    <animate attributeName="opacity" dur="3s" begin="1s" repeatCount="indefinite" values="0;1;0" keyTimes="0;0.35;0.65" calcMode="discrete"/>
+  </circle>
+
+  <!-- Level shifters (3.3 V Jetson side, 5 V device side) -->
+  <g>
+    <rect x="285" y="226" width="50" height="68" rx="6" fill="#ffffff" stroke="#495057" stroke-width="1.5"/>
+    <text x="310" y="250" class="box-sub" font-weight="700">3.3 V</text>
+    <text x="310" y="264" class="box-sub">↔</text>
+    <text x="310" y="278" class="box-sub" font-weight="700">5 V</text>
+    <rect x="285" y="416" width="50" height="68" rx="6" fill="#ffffff" stroke="#495057" stroke-width="1.5"/>
+    <text x="310" y="440" class="box-sub" font-weight="700">3.3 V</text>
+    <text x="310" y="454" class="box-sub">↔</text>
+    <text x="310" y="468" class="box-sub" font-weight="700">5 V</text>
+  </g>
+
+  <!-- Pin markers -->
+  <g fill="#ffffff" stroke="#495057" stroke-width="2">
+    <circle cx="260" cy="240" r="5"/><circle cx="260" cy="280" r="5"/><circle cx="260" cy="320" r="5"/>
+    <circle cx="260" cy="430" r="5"/><circle cx="260" cy="470" r="5"/><circle cx="260" cy="510" r="5"/>
+    <circle cx="470" cy="240" r="5"/><circle cx="470" cy="280" r="5"/><circle cx="470" cy="320" r="5"/>
+    <circle cx="470" cy="430" r="5"/><circle cx="470" cy="470" r="5"/><circle cx="470" cy="510" r="5"/>
+    <circle cx="750" cy="220" r="5"/><circle cx="750" cy="270" r="5"/>
+    <circle cx="850" cy="440" r="5"/><circle cx="850" cy="470" r="5"/><circle cx="850" cy="540" r="5"/><circle cx="850" cy="570" r="5"/>
+    <circle cx="600" cy="670" r="5"/><circle cx="700" cy="670" r="5"/>
+  </g>
+
+  <!-- ===================== Encoders ===================== -->
+  <rect x="960" y="200" width="170" height="40" rx="8" class="box"/>
+  <text x="1045" y="217" class="box-title" font-size="13">Left encoder</text>
+  <text x="1045" y="232" class="box-sub">on M1 motor shaft</text>
+  <rect x="960" y="250" width="170" height="40" rx="8" class="box"/>
+  <text x="1045" y="267" class="box-title" font-size="13">Right encoder</text>
+  <text x="1045" y="282" class="box-sub">on M2 motor shaft</text>
+
+  <path d="M960,220 H750" class="wire enc flow"/>
+  <path d="M960,270 H750" class="wire enc flow"/>
+  <text x="855" y="212" class="wire-label">quadrature A/B</text>
+  <text x="855" y="262" class="wire-label">quadrature A/B</text>
+
+  <!-- ===================== Motors ===================== -->
+  <path d="M850,440 H1003" class="wire mot flow-power"/>
+  <path d="M1003,470 H850" class="wire mot flow-power"/>
+  <path d="M850,540 H1003" class="wire mot flow-power"/>
+  <path d="M1003,570 H850" class="wire mot flow-power"/>
+
+  <circle cx="1040" cy="455" r="40" fill="#f3f0ff" stroke="#7048e8" stroke-width="2"/>
+  <text x="1040" y="452" class="box-title" font-size="13">Left</text>
+  <text x="1040" y="468" class="box-sub">motor · M1</text>
+  <circle cx="1040" cy="555" r="40" fill="#f3f0ff" stroke="#7048e8" stroke-width="2"/>
+  <text x="1040" y="552" class="box-title" font-size="13">Right</text>
+  <text x="1040" y="568" class="box-sub">motor · M2</text>
+
+  <!-- ===================== Battery ===================== -->
+  <path d="M350,715 H600 V670" class="wire pwr"/>
+  <path d="M350,745 H700 V670" class="wire gnd"/>
+
+  <rect x="200" y="700" width="150" height="60" rx="8" class="box"/>
+  <text x="275" y="726" class="box-title" font-size="14">Battery</text>
+  <text x="275" y="744" class="box-sub">+ top · − bottom</text>
+
+  <rect x="395" y="705" width="50" height="20" rx="4" fill="#ffffff" stroke="#e03131" stroke-width="2"/>
+  <text x="420" y="698" class="wire-label">Fuse</text>
+  <rect x="480" y="703" width="70" height="24" rx="4" fill="#ffffff" stroke="#e03131" stroke-width="2"/>
+  <text x="515" y="719" class="pin" text-anchor="middle" font-size="11">E-STOP</text>
+
+  <!-- ===================== Legend ===================== -->
+  <rect x="900" y="620" width="260" height="160" rx="10" fill="#ffffff" stroke="#dee2e6"/>
+  <text x="915" y="643" class="legend" font-weight="700">Legend</text>
+  <path d="M915,662 H955" class="wire tx flow"/>     <text x="965" y="666" class="legend">Host → device data (TX)</text>
+  <path d="M955,682 H915" class="wire rx flow"/>     <text x="965" y="686" class="legend">Device → host data (RX)</text>
+  <path d="M915,702 H955" class="wire gnd"/>         <text x="965" y="706" class="legend">Ground / battery −</text>
+  <path d="M915,722 H955" class="wire pwr"/>         <text x="965" y="726" class="legend">Battery +</text>
+  <path d="M915,742 H955" class="wire mot flow-power"/> <text x="965" y="746" class="legend">Motor power</text>
+  <path d="M955,762 H915" class="wire enc flow"/>    <text x="965" y="766" class="legend">Encoder signals</text>
+
+  <!-- Footnote -->
+  <text x="40" y="790" class="note">Link 2 needs a Sabertooth 2x32 User Mode program (DEScribe). Jetson UART pins are 3.3 V and not 5 V tolerant: level shifters are required.</text>
+</svg>
