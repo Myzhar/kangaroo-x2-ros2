@@ -255,7 +255,78 @@ Uses the Sabertooth link (phase 2) and the Kangaroo status.
 
 ### Open questions
 
+- Kangaroo x2 or STM32 controller (see the alternative path).
 - Jetson model and carrier board: exact pins and `/dev/ttyTHS*` names for the two UARTs.
+
+## Alternative path: STM32 controller instead of the Kangaroo x2
+
+Under evaluation, not decided. Replace the Kangaroo x2 with an STM32G4 board that reads the
+encoders, runs the wheel speed loop and drives the Sabertooth 2x32 in Packet Serial mode.
+
+Why: the 2x32 answers Get commands on `S2` when driven over TTL serial (USB Sabertooth
+library documentation), so the STM32 reads the telemetry directly: no User Mode program, no
+`A1`/`A2` link, a single link to the Jetson. Full control of the speed loop, limits and
+safety features, and encoder-rate odometry.
+
+Cost: firmware to write and maintain, speed loop tuning without the Kangaroo autotune, and
+the motion safety becomes our responsibility.
+
+### Hardware options
+
+| Board | MCU | Memory | Debug | Use |
+| --- | --- | --- | --- | --- |
+| NUCLEO-G474RE | STM32G474RE, 64 pins | 512 KB flash, 128 KB RAM | On-board ST-LINK, or the ST-LINK/V2 | Bench and first robot prototype: same MCU as the target, all pins available, mounting holes |
+| NUCLEO-G431KB | STM32G431KB, 32 pins | 128 KB flash, 32 KB RAM | On-board ST-LINK | Small bench board, few spare pins |
+| WeAct STM32G4 core board (G474CEU6) | STM32G474CE, 48 pins | 512 KB flash, 128 KB RAM | ST-LINK/V2 on the SWD header, or USB DFU | Robot: 36 × 28 mm, to mount on a carrier |
+
+- The ST-LINK/V2 we already have is enough to program and debug the STM32G4 boards (SWD),
+  so the STLINK-V3MINIE is not needed.
+- The Nucleo-G474RE and the WeAct G474CEU6 use the same MCU: the firmware moves from one to
+  the other by changing only the pin mapping.
+
+### S0 – Bench test (before any other work)
+
+- [ ] Sabertooth 2x32 in Packet Serial mode with CRC (DIP switches as in the 2x32 manual).
+- [ ] STM32 TX → Sabertooth `S1` (3.3 V logic accepted), Sabertooth `S2` → STM32 RX on a
+  5 V tolerant pin (the 2x32 output goes up to 3.5 V), common `0V`.
+- [ ] Send motor commands and read battery, current and temperature with Get commands.
+  First test with the Arduino core for STM32 and the vendor USBSabertooth library.
+- [ ] Measure the command and reply rate that the 2x32 sustains at 115200 baud.
+
+### S1 – Firmware
+
+- [ ] Repository and toolchain: separate repository (to decide), STM32Cube HAL with FreeRTOS
+  or Zephyr (to decide), CMake build, CI build.
+- [ ] Pin mapping for the Nucleo-G474RE and the WeAct G474CEU6, checked in STM32CubeMX:
+  two encoders on hardware timers in encoder mode, one UART to the Jetson, one UART to the
+  Sabertooth, optional FDCAN, E-stop input, status LED.
+- [ ] Sabertooth driver: port of the USBSabertooth classes (shared with
+  `lib-sabertooth-2x32-cpp` where possible), command and telemetry scheduling on the 2x32
+  serial line.
+- [ ] Wheel speed loop: PI with feedforward, acceleration limits, at a fixed rate
+  (200–500 Hz, limited by the 2x32 serial bandwidth).
+- [ ] Host protocol: small binary protocol with CRC (setpoints in, wheel positions, speeds,
+  timestamps, telemetry and status out), versioned. No micro-ROS.
+- [ ] Parameters (gains, limits, geometry) stored in flash and settable from the host.
+- [ ] Safety: independent watchdog, host command timeout, Sabertooth serial timeout set at
+  startup, E-stop input, low battery and thermal limits, motors stopped on any fault.
+- [ ] Firmware update over USB DFU or the host link.
+
+### S2 – Host side
+
+- [ ] Jetson link: UART through an ADuM1201 (current design), or CAN-FD with a transceiver
+  if the carrier board exposes the Jetson CAN controller (to decide).
+- [ ] ros2_control hardware plugin for the STM32 protocol (same joints and interfaces as in
+  phase 5), lifecycle node only if still needed.
+- [ ] Update the README and the wiring diagram for the new setup.
+
+### Impact on the main plan if chosen
+
+- No longer needed: Kangaroo tuning tool (1c), independent mode re-tune, Sabertooth User
+  Mode program and `A1`/`A2` link, second Jetson UART and isolator.
+- Still valid: Sabertooth library port (1b, also as firmware reference), ros2_control
+  integration (phase 5, with a different hardware plugin), safety features (phase 6),
+  tests and documentation (phase 7).
 
 ## Other open items
 
