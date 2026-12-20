@@ -3,3 +3,7 @@
 	path = kangaroo-x2-component/lib-kangaroo-x2-cpp
 	url = https://github.com/Myzhar/lib-kangaroo-x2-cpp.git
 	branch = main
+[submodule "kangaroo-x2-component/lib-sabertooth-2x32-cpp"]
+	path = kangaroo-x2-component/lib-sabertooth-2x32-cpp
+	url = https://github.com/Myzhar/lib-sabertooth-2x32-cpp.git
+	branch = main
