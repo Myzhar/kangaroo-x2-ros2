@@ -86,6 +86,46 @@ following the same pattern as `lib-kangaroo-x2-cpp`.
 - [ ] Examples: read battery, currents and temperatures; set ramping and timeout.
 - [ ] Use it from `kangaroo-x2-component` with `find_package()` (see 1a).
 
+#### 1c – Kangaroo tuning tool
+
+Replaces `examples/example_tune_mixed_model.cpp` in `lib-kangaroo-x2-cpp`, which never gave
+good results. Known problems of the example:
+
+- it starts a Teach tune (mode 1) without teaching a range, so the Kangaroo tunes on an
+  almost empty range (error 2 "System Range" or poor gains);
+- it sends `units()` before entering the tune mode;
+- its final loop prints the speed and position of channels that are not started during the
+  tune, so it never reports the real result (only the LED does);
+- it never says that the Kangaroo must be power cycled to use the new tune;
+- copy-pasted error messages.
+
+Tasks:
+
+- [ ] Command line tool `kangaroo_x2_tune` in `lib-kangaroo-x2-cpp` (installed with the
+  library, no ROS dependency), with options for serial port, baud rate, address, mode
+  (`independent`: channels `1`/`2`, or `mixed`: `D`/`T`), channels to tune, tune mode
+  (Teach by default; Limit Switch and Mechanical Stop available) and start delay.
+- [ ] Follow the Packet Serial reference sequence: Enter Mode (3), Set Disabled Channels (8),
+  teach step, Go (4), then keep the link alive with Get commands until the end, as in the
+  Dimension `ProgrammaticTune` example.
+- [ ] Guided teach step for Teach tune: the motors are unpowered, the tool asks to push the
+  robot to one end of the safe range, then to the other, then back to the centre, and waits
+  for confirmation. Optional open-loop moves (Control Open Loop, 6) with keyboard control
+  and a low power limit, for robots that are hard to push.
+- [ ] Safety: checks before starting (DIP switches 2 and 4 in the final position, robot on
+  the ground in a clear area, hardware E-stop reachable), countdown before Go, Ctrl+C and
+  any error send Abort (5); the tune serial timeout stops the motors if the tool dies.
+- [ ] End of the tune: ask the user for the LED state (solid = success, N blinks = error N),
+  print the matching error description from the manual, and remind to power cycle the
+  Kangaroo.
+- [ ] After the power cycle: optional verification step that starts the channels, sets the
+  units, runs short speed steps and prints the speed response (overshoot, settling), to
+  compare tunes.
+- [ ] Remove the old example and document the tool in the library README.
+- [ ] Optional, later: a `~/tune` service in the lifecycle node, allowed only in the
+  inactive state, reusing the same code.
+- [ ] Use the tool to tune the robot in independent mode (needed by phase 5).
+
 ### Phase 2 – Telemetry in the component
 
 - [ ] Parameters: `sabertooth.enabled`, `sabertooth.serial_port`, `sabertooth.baudrate`,
@@ -143,7 +183,7 @@ the robot: only one of them can own the serial ports at a time.
   channel) instead of mixed mode (`D`/`T`). `diff_drive_controller` commands each wheel
   separately, and the mode is a hardware setting of the Kangaroo, so the lifecycle node must
   use the same mode: it converts `cmd_vel` to wheel speeds itself (to do before or with this
-  phase). Re-tune the Kangaroo after the change.
+  phase). Re-tune the Kangaroo after the change with the tuning tool (1c).
 - [ ] Units: set the Kangaroo units so that positions and speeds are in wheel radians, and
   check the integer resolution of the speed commands at the robot top speed.
 - [ ] Timing: measure the serial round trip of one `read()` + `write()` (4 transactions at
